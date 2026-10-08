@@ -1,42 +1,43 @@
 ---
 name: game-toolkit-layout-editor
-description: Explain, extend, or debug the visual round layout editor opened by Edit Layout in the 4growth game-toolkit configuration editor. Use for its canvas, object inspector, dragging, mechanic mappings, pool previews, text editing, copy/reset, undo/redo, and layout persistence. Not for general Unity scene layout or UI Builder.
+description: Explain, extend, or debug the read-only round preview in the 4growth game-toolkit configuration editor, including questions using its former layout-editor name. Use for Preview round, prefab rendering, object selection, pan/zoom, mechanic adapters, pool samples, and preview isolation. Not for general Unity scene layout or UI Builder.
 ---
 
 # Game Toolkit Layout Editor
 
-Work from the runtime UI Toolkit `RoundVisualEditor` inside the MicroGames configuration overlay. It previews authored round layouts and edits their existing data; it is not a Unity `EditorWindow` or a running gameplay simulation.
+The current feature is **Preview round**: a read-only runtime UI Toolkit panel displaying an isolated Unity prefab render. `RoundPreviewView` provides the controls; `RoundGameplayPreview` renders the selected round. Keep this skill's existing name for discovery, but do not assume the former `RoundVisualEditor` or its editing APIs still exist.
+
+The preview supports PuzzleChart, LocateAndAnswer, PopTheBubbles, WhackTheMole, and PuzzleMotion, including supported MIX child rounds. Visual editing is separate feature work; the current panel offers selection and view navigation, without model mutation.
 
 ## Workflow
 
 1. Locate the game-toolkit checkout containing `Assets/Toolkit/ManagerGeneratedContent/MicroGamesConfigurationOverlay`. Source paths in this skill are relative to that checkout, not this skills repository.
-2. Use [references/layout-editor.md](references/layout-editor.md) for the source map and the affected mechanic. Verify the current implementation before relying on a mapping.
-3. Trace the relevant interaction from the dynamically created control through its controller callback, the owning round/localisation/pool data, and the save/apply or gameplay consumer. For explanations, stay read-only; for requested changes, edit the owning layer.
-4. Validate the affected behavior using the reference's test entry points. A changed preview does not prove persistence or gameplay parity. Report which Unity tests, save/reload checks, and visual checks actually ran.
+2. Use [references/layout-editor.md](references/layout-editor.md) for the source map, affected mechanic, and validation entry points. Verify the current implementation before relying on a symbol or support boundary.
+3. Trace UI controls through `ConfigurationEditorController.Preview`, current session content, the mechanic adapter and typed binding, then the presenter and shared gameplay appearance methods. For explanations, stay read-only; for requested changes, edit the owning layer.
+4. Validate rendering, isolation, cleanup, and unchanged saved output according to the change. Report which Unity tests, visual checks, and player checks actually ran; skill validation alone does not run them.
 
 ## Essential constraints
 
-- **Preserve the data model.** Layout edits use existing serialized fields on the runtime round and value objects. Extend the explicit mappings and gameplay consumers when needed; do not introduce a parallel layout document or read randomized runtime getters to populate the editor.
-- **Preserve round ownership and identity.** Keep `EnsureRuntimePackageFromTemplate` and `IsolateSharedObjects` before editable sessions. Shared objects are detached with their persistent GUIDs intact. Within a round, all representations of the same ID receive the edit; stage membership is separate. Do not generate replacement IDs or write into the authored template.
-- **Keep the editability gates.** `SupportsRuntimePackageGeneration` and `RoundVisualEditor.Supports` govern availability. `Original` context and deleted rounds can be previewed read-only. Saving blocks mutations. A MIX with a child that cannot generate runtime packages remains blocked even if another child has a supported round type.
-- **Respect coordinates and field types.** The canvas uses a 1920 x 1080 reference area. Authored positions are centre-origin with Y up; UI coordinates have Y down. Use `ToCanvas`, `FromCanvas`, and `canvas.WorldToLocal` for scaled pointer input. Preserve `Vector2` precision and `Vector2Int` rounding. `(0, 0)` sizes mean native size only for fields allowed by `NativeSize`; mixed-zero or negative dimensions are invalid.
-- **Keep history at the controller session level.** Route mutations through `LayoutHistory` and the existing callbacks so dirty state, undo/redo, gesture grouping, and reopening work together. Closing the layout keeps session changes; Save in the main configuration editor persists them.
-- **Separate preview content from edits.** Pool samples do not change CSV rows or assign gameplay content. `TextOwnedByPool` decides whether text is editable here; non-pool text changes go through `ChangeLayoutText` into the selected language in `localisationData`. Shared localisation keys still update together. Route pool-owned content and complex LocateAndAnswer positions to the pool editor.
-- **Copy/reset only layout.** Preserve the preflight compatibility checks and independent snapshots in `TryCopyLayout`. Copy and reset retain destination content, image references, answers, IDs, and enabled states. Reset uses the original matching template round, the existing confirmation modal, and undo history; it still needs Save for persistence.
-- **Keep assets and themes consistent.** Resolve cached images with round, MIX child, language, and deletion identity intact. Pair layout asset loading with `ReleaseRoundLayoutAssets`. Inspect dynamic C# styles and organisation theme application as well as USS.
+- **Preserve the read-only contract.** Opening, selecting, panning, zooming, changing samples/language, and closing must not create an editable runtime package, change dirty state, alter IDs or answers, or modify configuration/localisation/pool rows. The preview must also preserve existing unsaved edits. Do not add serialized fields or change the save format for a rendering fix.
+- **Read authored data without gameplay side effects.** Use `RoundPreviewItems` and explicit sample inputs, not randomized gameplay getters, expansion `Apply`/`Import`, or mechanic `LoadAssetsAsync`. `RoundPreviewAssetLease` acquires only the required lazy sprites and optional theme.
+- **Preserve ownership and availability.** `SupportsRuntimePackageGeneration`, `RoundPreviewItems.Supports`, and the saving guard govern access. `Original` context can be previewed. Resolve MIX ownership by object reference first, then unique persistent ID; keep `(source.Id, group)` and slot identity distinct.
+- **Keep architecture boundaries.** `PreviewMechanicAdapters.Create` selects the mechanic. Adapters choose prefabs, parents, typed bindings and factories; presenters apply appearance. `RoundGameplayPreview` owns rendering, bounds, selection and lifetime. Extend the affected adapter/presenter rather than adding another mechanic registry to the renderer or factory.
+- **Isolate before activation.** Clone camera and object prefabs under an inactive root. Set `LocalizedTextMeshPro.SetPreviewText`, apply presentation, and strip gameplay behaviours before activation. Factories must not inject cloned gameplay components or start input, scoring, audio, physics, navigation, timers or cloud work.
+- **Reuse gameplay appearance.** Use the existing `ApplyAppearance`/`ApplyPreview` methods and prefab/theme defaults. Preserve native-size semantics and numeric precision in the owning mechanic; never write measured bounds back to source data. Selection uses rendered graphics, sorting and masks, not a generic prefab-root rectangle.
+- **Keep content authority and resource ownership.** Resolve current session translations, CSV samples and artwork through the controller, retaining round/MIX child/language/deletion identity. Own temporary instances, sprite wrappers, model copies and RenderTextures; borrow source assets and cached textures. Keep generation checks and cleanup after close, round switches, load/refresh failure and destruction.
 
-Use synthetic fixtures and public-safe examples. Persistence tests should use the existing in-memory fixtures/test doubles unless the task includes a live cloud save.
+Use synthetic content and existing local fixtures for validation. Saving remains in the configuration editor; a preview task does not require a live cloud save or new CCD release. If visual editing is explicitly requested, treat it as a feature addition and trace existing mutation and persistence contracts before designing callbacks; the removed drag/copy/reset/history APIs are not a current implementation guide.
 
 ## Task routing
 
 | Request | Start here |
 | --- | --- |
-| Missing Edit Layout button or read-only inspector | Controller `PopulateRounds`, `OpenRoundLayout`, capability flags, and deleted/context state |
-| Wrong position, drag, size, or object selection | `Item`, `CollectItems`, `CollectSlots`, `Render`, `FitCanvas`, `DragManipulator`, and the field's mechanic mapping |
-| Missing inspector field or new mechanic support | `RoundVisualEditorMappings`, `RebuildInspector`, mutation validation, serialization/apply, and the gameplay renderer |
-| Wrong text or pool sample | `LayoutTextKey`, `ChangeLayoutText`, `TextOwnedByPool`, `PoolSections`, and the relevant `Update*Pool` method |
-| Copy/reset/undo leaks into other rounds | `IsolateSharedObjects`, `GetLayoutHistory`, `TryCopyLayout`, template round resolution, and fresh configuration apply |
-| Preview differs from gameplay | Prefab variant/pivot, theme defaults, cached artwork, and the mechanic's actual view controller |
-| Layout looks right but reload loses it | Controller `BuildMicroGameContentAsync`, `MicroGameConfigurationManager.SetContent`, configured FullSerializer, mechanic `Apply`, and recursive MIX ownership |
+| Missing Preview round button or wrong MIX round | `PopulateRounds`, `OpenRoundPreview`, `CollectRounds`, capability flags and owner resolution |
+| Loading failure, stale preview or leaked resources | `LoadRoundPreviewAsync`, `previewGeneration`, asset lease, camera/theme references and `Dispose` paths |
+| Wrong selection, pan or zoom | `RoundPreviewView`, `FitCanvas`, `WorldToLocal`, `RoundGameplayPreview.Pick`, `UpdateBounds` and draw order |
+| Wrong appearance or new object support | Affected adapter, typed binding, `Editor*` presenter, factory registration and gameplay appearance method |
+| Wrong language, pool content or artwork | `PreviewPoolSections`, `RoundPreviewPool`, controller localisation callback and `RoundPreviewAssets.Resolve` |
+| Locate panel or Motion pose differs from gameplay | `EditorSpot` layout hooks and sample copies; `EditorAgent` spawn allocation and fixed pose |
+| Viewing changes configuration or saved files | Integration/identity tests and `RoundPreviewSavedContentTests`, including fresh reload and MIX |
 
 For editor-wide loading, pool import, cloud upload, or asset management beyond this feature, consult the sibling [configuration-editor skill](../game-toolkit-configuration-editor/SKILL.md).
