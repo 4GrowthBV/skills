@@ -58,7 +58,7 @@ Then just `git pull` the project as usual, from the command line or from Visual 
 
 Use this when you do not want anything inside the project folder. Updating is up to you (see below).
 
-Requires GitHub CLI 2.90 or newer. `gh skill` is still a preview feature and may change.
+Requires GitHub CLI 2.94 or newer (`gh --version`); older versions do not have `--all`. `gh skill` is still a preview feature and may change.
 
 ```
 gh skill install 4GrowthBV/skills --all --agent <agent> --scope user
@@ -97,6 +97,11 @@ gh skill update --all
 ```
 
 With `npx skills`: `npx skills update`.
+
+The other alternatives have no update command:
+
+- **Gemini CLI on its own:** run `gemini skills uninstall <skill-name>` and install the skill again, or switch to one of the ways above.
+- **Browser chats:** upload or paste the `SKILL.md` again from this repository on GitHub every time; an earlier upload does not change with the repository.
 
 Update at least once a week, and whenever your contact tells you a skill changed. You can let your assistant do it: add a line like *"At the start of a session, run `gh skill update --all`."* to your **personal** instructions file, not to the project:
 
