@@ -1,305 +1,131 @@
-# 4growth AI Skills
+# 4Growth skills for external developers
 
-Skills are reusable folders containing instructions, scripts, examples, templates, and other resources that help AI agents perform specific tasks consistently.
+This repository holds the skills for **developers outside 4Growth** who work in our repositories, such as the game-toolkit Unity project. Internal 4Growth skills are kept elsewhere.
 
-At 4growth, we use skills to capture company knowledge and repeatable workflows so they can be reused across the AI tools and models we work with, including **OpenAI, Claude, and Gemini**.
+A skill is a folder with a `SKILL.md` file: plain text with our agreements for one kind of task. AI assistants such as Claude Code, OpenAI Codex, Gemini CLI and GitHub Copilot load them when a task fits. You can also just read them; each one is a few pages.
 
-A skill can teach an AI agent how to:
+## Skills
 
-* follow 4growth development conventions;
-* work with our Unity projects and tooling;
-* review or generate code according to our standards;
-* create documentation using our preferred structure and tone;
-* perform testing and quality checks;
-* work with specific products such as LearnStrike and MicroGames;
-* execute recurring technical or business workflows.
+| Skill | What it covers | Use it when |
+|---|---|---|
+| [`external-developer-workflow`](skills/external-developer-workflow/SKILL.md) | Setup, tickets, branches, commits, pull requests, review, minimum tests, confidentiality | You start a ticket, commit, push or open a pull request |
+| [`multichat-shared-code`](skills/multichat-shared-code/SKILL.md) | What in the shared chat code is shared by every chat, and what belongs in one chat's brand configuration | You change a chat screen, its layout, styling, theme or configuration |
+| [`multichat-testing`](skills/multichat-testing/SKILL.md) | Four test levels, from automated tests to a build on the shared test environment | You test a chat change before a pull request |
 
-Instead of repeatedly explaining the same context in prompts, we capture that knowledge once inside a skill.
+## Principles
 
-## About This Repository
+**Skills are agreements. The code is the contract.**
+A skill says how we work and what you may and may not do. It does not describe the code: which classes, fields, scenes and paths exist is in the repository, and your assistant looks them up there. So a skill stays correct when the code changes.
 
-This repository contains the shared **4growth AI Skills**.
+**Generic.**
+Skills name no classes, files or folder structures of our repositories. They say *what* to look for and *why*, not *where* it is. We tested this by giving an assistant only a skill and the repository; it found the right places and followed the agreements.
 
-The goal is to create a central place for instructions and workflows that we want to reuse across projects, developers, and AI platforms.
+**Public.**
+This repository is public. A skill never contains client names or client data, addresses of test or production environments, accounts, tokens, or the structure of a private repository. Details for your project (which test environment, which test account, how to upload) come from your 4Growth contact or from the README in the project repository.
 
-Skills can range from small sets of instructions to more advanced packages containing:
+**Readable without AI.**
+If you do not use an AI assistant, read the skills yourself before you start. Start with `external-developer-workflow`.
 
-* `SKILL.md` instructions;
-* scripts and utilities;
-* templates;
-* examples;
-* reference documentation;
-* test cases;
-* supporting resources.
+## Installing
 
-Each skill lives in its own folder and should be as self-contained as possible.
+Never copy the skills into the project repository: they would show up in `git status` and could be committed by accident. Choose one of the ways below.
 
-Example:
+### Linked into the project, updated on every pull (recommended, Windows)
 
-```text
-skills/
-├── unity-code-review/
-│   ├── SKILL.md
-│   ├── examples/
-│   └── scripts/
-│
-├── microgames/
-│   ├── SKILL.md
-│   └── references/
-│
-└── technical-documentation/
-    ├── SKILL.md
-    └── templates/
+Use this when you work in one of our repositories every day. The skills stay in their own clone next to the project, and a script links them into the project's `.claude/skills/` and `.agents/skills/` folders. Claude Code, Codex, Gemini CLI and GitHub Copilot find them there when they work in the project.
+
+Everything the script adds is local to your machine:
+
+- the links are listed in the project's `.git/info/exclude`, so `git status` does not show them and they are never committed;
+- local `post-merge` and `post-rewrite` hooks pull this repository each time you pull the project, with or without `--rebase`, and link new skills or remove deleted ones. Existing hooks, such as those of Git LFS, are kept.
+
+Once per machine, in PowerShell, with `$project` set to the folder of your project:
+
+```powershell
+$project = "D:\work\game-toolkit"
+$skills = Join-Path (Split-Path $project) "4growth-skills"
+git clone https://github.com/4GrowthBV/skills.git $skills
+powershell -ExecutionPolicy Bypass -File "$skills\tools\link-skills.ps1" -Project $project
 ```
 
-## Why We Use Skills
+Then just `git pull` the project as usual, from the command line or from Visual Studio, Rider or another Git client.
 
-AI models are powerful, but without the right context they do not automatically know how we work at 4growth.
+- **Remove:** run the same script with `-Uninstall`. It removes the links, the exclude lines and its hook lines; the clone stays.
+- **Do not run `git clean -x`** in the project: it removes the links. Run the script again to restore them.
+- **Another project:** run the script again with that project's folder.
 
-Skills allow us to turn that context into reusable instructions.
+### With the GitHub CLI
 
-For example, instead of explaining our Unity conventions every time we ask an AI agent to review code, we can create a `unity-code-review` skill containing those conventions once.
+Use this when you do not want anything inside the project folder. Updating is up to you (see below).
 
-This gives us:
+Requires GitHub CLI 2.94 or newer (`gh --version`); older versions do not have `--all`. `gh skill` is still a preview feature and may change.
 
-* more consistent results;
-* less repeated prompting;
-* shared knowledge between developers;
-* easier onboarding;
-* reusable workflows across projects;
-* easier testing and improvement of AI-assisted processes.
-
-Skills also allow knowledge to live in the repository instead of only inside individual prompts or chat histories.
-
-## AI Platforms
-
-We currently work with multiple AI platforms, including:
-
-* **OpenAI / ChatGPT / Codex**
-* **Anthropic Claude / Claude Code**
-* **Google Gemini**
-
-The exact way a platform discovers or loads skills can differ.
-
-Because of this, the skills in this repository should be written as **platform-independent 4growth knowledge wherever possible**.
-
-Platform-specific configuration can be added when needed, but the core instructions should remain reusable.
-
-Conceptually:
-
-```text
-                    ┌──────────────┐
-                    │ 4growth Skill│
-                    └──────┬───────┘
-                           │
-              ┌────────────┼────────────┐
-              │            │            │
-              ▼            ▼            ▼
-          OpenAI        Claude        Gemini
-        / Codex      / Claude Code
+```
+gh skill install 4GrowthBV/skills --all --agent <agent> --scope user
 ```
 
-This prevents important company knowledge from becoming tied to a single AI provider.
+| Assistant | `<agent>` |
+|---|---|
+| Claude Code | `claude-code` |
+| OpenAI Codex | `codex` |
+| Gemini CLI | `gemini-cli` |
+| GitHub Copilot (VS Code, CLI) | `github-copilot` |
+| Cursor | `cursor` |
 
-## Creating a Skill
+Use more than one assistant? Run the command once per assistant.
 
-A basic skill is simply a folder containing a `SKILL.md` file.
+### Alternatives
 
-For example:
+- **`npx skills`** (Node.js): `npx skills add 4GrowthBV/skills -g -a <agent>`. Same agent names as above.
+- **Gemini CLI on its own:** `gemini skills install https://github.com/4GrowthBV/skills.git --path skills/<skill-name>`, once per skill.
+- **Browser chats** (ChatGPT, Claude, Gemini) or a tool without skills: upload or paste the `SKILL.md` that fits your question, or tell your assistant to read it from this repository on GitHub first.
 
-```text
-skills/my-skill/
-└── SKILL.md
+### Check
+
+Ask your assistant "Which skills do you have?". In Gemini CLI: `/skills list`. Restart the assistant if a new skill does not show up.
+
+## Keeping them up to date
+
+We change skills when our agreements change. An outdated skill can make your assistant do the wrong thing.
+
+Linked into the project? Then you are up to date after every `git pull` of the project; nothing else to do.
+
+Installed another way? Update regularly:
+
+```
+gh skill update --all
 ```
 
-A basic `SKILL.md` could look like this:
+With `npx skills`: `npx skills update`.
 
-```markdown
----
-name: my-skill
-description: Explains what this skill does and when an AI agent should use it.
----
+The other alternatives have no update command:
 
-# My Skill
+- **Gemini CLI on its own:** run `gemini skills uninstall <skill-name>` and install the skill again, or switch to one of the ways above.
+- **Browser chats:** upload or paste the `SKILL.md` again from this repository on GitHub every time; an earlier upload does not change with the repository.
 
-Describe the task, context, and expected behaviour.
+Update at least once a week, and whenever your contact tells you a skill changed. You can let your assistant do it: add a line like *"At the start of a session, run `gh skill update --all`."* to your **personal** instructions file, not to the project:
 
-## Instructions
+| Assistant | Personal instructions file |
+|---|---|
+| Claude Code | `~/.claude/CLAUDE.md` |
+| OpenAI Codex | `~/.codex/AGENTS.md` |
+| Gemini CLI | `~/.gemini/GEMINI.md` |
 
-- Instruction 1
-- Instruction 2
-- Instruction 3
+Each skill has a changelog at the bottom of its `SKILL.md`, so you can see what changed.
 
-## Examples
+## Using
 
-### Example 1
+You rarely need to call a skill yourself. The assistant picks it from your request, for example "create a branch for MIC-1234", "where does this colour belong?" or "how do I test this before my pull request?". To be sure, name the skill in your request.
 
-Describe an example task and the expected result.
+When a skill and something else disagree (a tool, an older README, a document in a project repository), the skill wins for how you work. Ask your contact if you are unsure.
 
-### Example 2
+## Writing or changing a skill (4Growth)
 
-Describe another situation in which the skill should be used.
-
-## Guidelines
-
-- Guideline 1
-- Guideline 2
-- Guideline 3
-```
-
-At minimum, a skill should clearly explain:
-
-* **what** the skill does;
-* **when** it should be used;
-* **how** the task should be performed;
-* **what a good result looks like**.
-
-## Skill Design Principles
-
-### Keep Skills Focused
-
-Prefer a skill with one clear responsibility over a large skill that tries to explain everything about 4growth.
-
-For example:
-
-```text
-unity-code-review
-unity-testing
-microgames-development
-technical-documentation
-```
-
-is generally easier to maintain than:
-
-```text
-everything-about-4growth
-```
-
-### Separate Knowledge From Tasks
-
-Some information describes our environment, while other instructions describe how to perform a task.
-
-Where possible, keep these concepts separated so information can be reused by multiple skills.
-
-For example:
-
-```text
-references/
-└── microgames-architecture.md
-
-skills/
-├── microgames-code-review/
-└── microgames-feature-development/
-```
-
-Both skills can use the same architectural reference.
-
-### Include Examples
-
-Examples are often one of the most effective ways to make AI behaviour predictable.
-
-Include examples when:
-
-* formatting matters;
-* there are common mistakes;
-* multiple interpretations are possible;
-* 4growth uses conventions that differ from common defaults.
-
-### Make Instructions Testable
-
-Avoid vague instructions such as:
-
-> Write good code.
-
-Prefer:
-
-> Do not introduce new dependencies unless necessary.
-> Keep public APIs backwards compatible unless the task explicitly requires a breaking change.
-> Add or update automated tests when behaviour changes.
-
-The more concrete the instruction, the easier it is to verify whether a skill works correctly.
-
-## Suggested Skill Categories
-
-As the repository grows, skills can be grouped into categories such as:
-
-```text
-skills/
-├── development/
-│   ├── unity/
-│   ├── web/
-│   └── backend/
-│
-├── products/
-│   ├── learnstrike/
-│   └── microgames/
-│
-├── quality/
-│   ├── code-review/
-│   └── testing/
-│
-├── documentation/
-│
-├── research/
-│
-└── communication/
-```
-
-The structure should stay practical. We should only introduce additional categories when they actually make the repository easier to navigate.
-
-## Platform-Specific Instructions
-
-Some capabilities will inevitably depend on a specific platform.
-
-When that happens, keep the general skill vendor-neutral and place platform-specific instructions separately where possible.
-
-For example:
-
-```text
-unity-code-review/
-├── SKILL.md
-├── platforms/
-│   ├── openai.md
-│   ├── claude.md
-│   └── gemini.md
-└── references/
-```
-
-This allows us to improve support for one platform without duplicating the complete skill.
-
-## Testing Skills
-
-Skills should be treated like other reusable tooling: changes can affect their output.
-
-Before relying on a skill for important work:
-
-1. Test it with realistic tasks.
-2. Try different AI models where relevant.
-3. Check whether important instructions are consistently followed.
-4. Add examples for situations where the skill performs poorly.
-5. Keep the instructions as simple as possible.
-6. Update the skill when our own processes change.
-
-Different models may interpret the same instructions differently, so identical behaviour across OpenAI, Claude, and Gemini should not automatically be assumed.
-
-## Contributing
-
-When adding or updating a skill:
-
-1. Keep the scope clear.
-2. Prefer reusable 4growth knowledge over model-specific prompting tricks.
-3. Include enough context for someone outside the original project to understand the skill.
-4. Add examples for non-obvious behaviour.
-5. Avoid duplicating information that already exists elsewhere in the repository.
-6. Test the skill with realistic tasks.
-7. Keep platform-specific instructions separated when possible.
-
-## Goal
-
-The goal of this repository is not simply to collect prompts.
-
-It is to build a reusable **AI knowledge and workflow layer for 4growth**.
-
-Over time, the repository should capture more of the way we develop software, build products, test our work, document decisions, and collaborate.
-
-This gives OpenAI, Claude, Gemini, and future AI tooling a shared foundation for working the **4growth way**.
+- **One task per skill.** The frontmatter has a `name` and a `description` that says what the skill does and when to use it; assistants choose skills by that description.
+- **Fixed structure:** the instructions, *Four checks* (Before, During, After, Escalate), *Pitfalls*, test prompts in `tests/testprompts.md`, and a *Changelog* table at the bottom.
+- **Say what to look up, not where it is.** No class names, file paths or folder structures of our repositories (see Principles).
+- **Concrete and testable.** "Never push to `develop`" rather than "be careful with branches".
+- **Test before you merge.** Give a fresh assistant only the skill and the repository, run the test prompts, and compare with the expected behaviour. Fix the skill where it went wrong.
+- **Check before you push** that the text has no client data, environment addresses, accounts or tokens.
+- **Through a pull request** to `main`, with a changelog line in the skill. Installed copies pick up the change with `gh skill update`.
+- **English**, so every developer and every assistant can read it.
