@@ -18,7 +18,7 @@ This skill does not name scenes, classes or files. Find them in the repository b
 
 ## Level 1. Automated tests
 
-- Find the test assembly that belongs to the chat code (an `.asmdef` in a `Tests` folder next to it). Check in the `.asmdef` whether the tests are EditMode or PlayMode.
+- Find the test assembly that belongs to the chat code (an `.asmdef` in a `Tests` folder next to it). An `.asmdef` with `"includePlatforms": ["Editor"]` holds EditMode tests; otherwise they are PlayMode tests.
 - Run that assembly in the Unity Test Runner (*Window → General → Test Runner*). All tests must pass.
 - Changed behaviour? Add or update a test next to the existing tests for the part you changed.
 
@@ -27,10 +27,10 @@ This skill does not name scenes, classes or files. Find them in the repository b
 No account or token needed.
 
 1. Find the chat's own test scene: a scene in or near the shared chat folder that starts the chat with a mock backend. Search for scenes in that folder and for classes with `Mock` in the name.
-2. See which mock modes or data the scene offers (for example a normal session, the end of a programme, a crisis route) and pick the ones your change affects.
+2. See which mock modes or data the scene offers (for example a normal session, the end of a programme, a crisis route) and pick the ones your change affects. The scene may be saved with a mode that is not the normal session; switch it only while testing and do not save.
 3. Enter Play mode and walk through what you changed.
 4. Check three window sizes in the Game view: a phone in portrait, a tablet, and a wide screen. Find the breakpoints in the code and test just below and above them.
-5. **Check a second brand.** Find which brand configuration the test scene uses. Create a temporary brand configuration with other colours, logo and labels, set it in the scene, and play again. Nothing of the first brand may show.
+5. **Check a second brand.** Find which brand configuration the test scene uses. It is often a real client's asset in a content folder: do not change it. Make a temporary copy (or a new brand configuration) with other colours, logo and labels, set the copy in the scene, and play again. Nothing of the first brand may show.
 6. Read the console: no new errors or warnings.
 
 Afterwards: do not save the scene, and do not commit the temporary brand configuration.
@@ -45,20 +45,22 @@ The chat then talks to a real backend and a real AI, as a real test user. You ne
 Steps:
 
 1. Build target **WebGL** (*File → Build Profiles*). Never Standalone.
-2. Find the scene that starts a game or chat in WebGL, and the component in it where a test token can be pasted. Search the code for a serialized field with `JWT` in its name. Ask your contact if you cannot find it.
-3. *Edit → Project Settings → Services → Environments*: choose the environment your contact named. If it does not match the token, login works but saving messages fails.
+2. Find the scene that starts a game or chat in WebGL, and the component in it where a test token can be pasted. Search the code for fields with `JWT` or `Payload` in the name; the `[SerializeField]` attribute and a tooltip are often on the lines above the field, so search the field name itself. Ask your contact if you cannot find it.
+3. *Edit → Project Settings → Services → Environments*: choose the environment your contact named. If it does not match the token, login works but saving messages fails. Saving can also fail when the token has expired; read the exact log line before you change anything.
 4. Paste the token in that field, enter Play mode, wait until the chat has loaded, and test.
 
 Rules:
 
-- **A token is a key to a real account.** Never save the scene with the token in it, and never put a token in a commit, pull request, ticket, chat message or AI prompt.
+- **A token is a key to a real account.** Never save the scene with the token in it, and never put a token in a commit, pull request, ticket, chat message or AI prompt. Was a token pasted into a chat or prompt anyway? Treat it as leaked and ask your contact for a new one.
 - **Do not commit the Services environment setting.** Set it back after testing.
 - Every message goes to the real AI and is stored with the test user. Do not send messages about crisis, self-harm or violence unless that is exactly what you are testing and your contact agreed.
 - After testing: exit Play mode, clear the token field, and check with `git status` that the scene and the project settings are unchanged.
 
 ## Level 4. A WebGL build on the test environment
 
-Some chats have their own build tool in the Unity menu *Tools*, with a README next to its scripts. Follow that README for building and uploading. These agreements apply to every chat:
+Some chats have their own build tool in the Unity menu *Tools*, with a README. Find the menu item in the code (search for `MenuItem("Tools/`), then search the repository for the README that belongs to it; it is often in a top-level `Tools` folder rather than next to the script. Follow that README for building and uploading.
+
+These agreements apply to every chat, and **win over anything a build tool or README says** (some tools are written for 4Growth's own developers and tell you to upload to production):
 
 - **Ask your contact first** which test environment and which test chat you may use. Some test chats are reserved for automated tests.
 - **Name the build after your ticket**, for example by adding `_MIC-<number>` to the proposed folder name. Then everyone can see which build is there, and you overwrite nothing.
@@ -91,5 +93,6 @@ See `tests/testprompts.md`.
 
 | Date | Version | Change |
 |---|---|---|
+| 11-12-2026 | 0.3 | After a test round with an agent: how to recognise EditMode tests, test scene saved with another mock mode, use a copy of the brand configuration, how to find the token field and the build tool README, expired tokens, leaked tokens, agreements win over tool instructions. |
 | 11-12-2026 | 0.2 | Generic: no scene, class, field or file names of the repository; the agent finds them per level. |
 | 11-12-2026 | 0.1 | First draft (MIC-4869): four test levels, rules for tokens and environments, agreements for the shared test environment. |

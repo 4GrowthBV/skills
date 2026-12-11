@@ -41,11 +41,17 @@ Ask, in this order:
 
 Check first whether the brand configuration already has a setting for what you need. Often it does.
 
-**Defaults matter:** a new field's default must reproduce the current behaviour, so existing chats do not change when their asset is not updated. **Never rename an existing serialized field** of the brand configuration: the assets of live chats would lose their value.
+**Defaults matter:** a new field's default must reproduce the current behaviour, so existing chats do not change when their asset is not updated. **Never rename an existing serialized field** of the brand configuration: the assets of live chats would lose their value. Changing the *value* in an asset is fine; renaming the *field* in code is not. If a rename is really needed, it goes with `[FormerlySerializedAs]` and only after your contact agreed.
+
+**Brand configuration assets are content.** They usually live in a content folder that is published separately from the app (for example through Unity Cloud Content Delivery). So:
+
+- a changed value reaches users through a content update, not a build;
+- a new field needs code, so it only works in an app build that contains that code, and older apps may not be able to load the new asset;
+- the client's assets are not yours to change. Ask your contact before you edit one; for testing, use a temporary copy (see `multichat-testing`).
 
 ## Examples
 
-**Good:** a client wants rounder corners, and the brand configuration has a corner radius setting. Set it in that client's asset. No code change.
+**Good:** a client wants rounder corners, and the brand configuration has a corner radius setting. Set it in that client's asset (with your contact's OK, as a content update). No code change.
 
 **Good:** a client wants to hide timestamps. Add a `showTimestamps` switch (default `true`) to the brand configuration, read it where timestamps are built, and set it to `false` only in that client's asset.
 
@@ -61,7 +67,7 @@ The shared code is not fully neutral yet. Expect to find hardcoded texts in one 
 
 ## Testing before a pull request
 
-See the skill `multichat-testing`. At minimum: the chat's tests are green, and you looked at the chat with two different brand configurations and at a phone, tablet and wide size.
+See the skill `multichat-testing`. At minimum: the chat's tests are green, and you looked at the chat with two different brand configurations and at widths just below and above each breakpoint you found in the code, plus a phone in portrait.
 
 Look at your diff for client names, hardcoded colours, new hardcoded texts and renamed serialized fields.
 
@@ -89,5 +95,6 @@ See `tests/testprompts.md`.
 
 | Date | Version | Change |
 |---|---|---|
+| 11-12-2026 | 0.3 | After a test round with an agent: brand configuration assets are content (content update, new fields need a build, ask before editing a client's asset), value versus field rename and `[FormerlySerializedAs]`, test widths around the breakpoints. |
 | 11-12-2026 | 0.2 | Generic: no class names, fields, scenes or paths of the repository. The agent looks them up itself ("Find your way first"). Architecture reference removed. |
 | 11-12-2026 | 0.1 | First draft (MIC-4869): shared versus per chat, decision steps, examples, known debt, testing, four checks. |

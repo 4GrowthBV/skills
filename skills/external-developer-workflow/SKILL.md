@@ -20,7 +20,9 @@ Your contact at 4Growth is the person who gave you access. "Ask your contact" be
 
 - **Every piece of work has a Jira ticket** (`MIC-<number>`). No ticket yet? Ask your contact; they create one. Never make up a number.
 - Read the ticket. Unclear what is expected, or how far the change reaches? Ask before you build.
-- Is there already a branch or pull request for this ticket? Continue there.
+- Is there already a branch or pull request for this ticket? Check with `git fetch origin`, `git branch -r | grep MIC-<number>` and the pull requests on GitHub. Continue there.
+- Is your checkout on the branch of another ticket? Do not commit there. Commit or stash that work first, or ask the developer what should happen with it.
+- The repository may refer to internal 4Growth skills or documents you do not have. For how you work in the repository, this skill is your source.
 
 ## 2. Branches
 
@@ -33,15 +35,18 @@ Your contact at 4Growth is the person who gave you access. "Ask your contact" be
 ## 3. Commits
 
 - Format: `<type>(MIC-<number>): <subject>`
-  - type: `feat`, `fix`, `refactor`, `style`, `test` or `docs`
+  - type: `feat`, `fix`, `refactor`, `style`, `test`, `docs`, `perf` or `chore`
   - subject: English, imperative, lower case, no full stop. Example: `feat(MIC-1234): add avatar to user bubbles`
 - One logical change per commit. Stage files by name and look at the staged diff before you commit.
-- Commit under your own name and email (`git config user.name`, `git config user.email`).
+- Commit under your own name and email (`git config user.name`, `git config user.email`). A co-author line that your AI assistant adds is fine.
+- A merge commit from `develop` may keep Git's default message.
 - Move or rename an asset together with its `.meta` file (`git mv`), so the GUID stays the same.
 
 ### Files Unity changes by itself
 
 Opening the project, entering play mode, switching platform or building changes files you did not mean to change: Addressables settings, project and build settings, scripting defines, solution files, logs, loose `.meta` files of packages. **Do not commit these** unless your ticket is about them. When in doubt, leave the file out and mention it in the pull request.
+
+Leave them unstaged. Setting them back (`git restore <file>`) throws the change away; that is usually fine, but ask the developer first if you did not make the change yourself.
 
 ## 4. Pull requests
 
@@ -72,16 +77,18 @@ There is no CI that runs the tests. Your local test is the only check before rev
 - Do not switch the build target unless your test needs it; it takes long.
 - Say honestly in the pull request what you did and did not test.
 
-For the shared chat code, see also the skills `multichat-shared-code` and `multichat-testing`.
+For the shared chat code, see also the skills `multichat-shared-code` and `multichat-testing`. All these skills are in 4Growth's skills repository (`4GrowthBV/skills` on GitHub), each in its own folder under `skills/`.
 
 ## 6. Code style
 
-The style rules are in `CLAUDE.md` in the root of game-toolkit. They apply to every new or changed line, whether you use an AI assistant or not. Do not rewrite existing code for style in a feature pull request.
+The style rules are in `CLAUDE.md` in the root of game-toolkit, in Dutch. They apply to every new or changed line, whether you use an AI assistant or not. Do not rewrite existing code for style in a feature pull request. Not reading Dutch? Have them translated, or ask your contact.
 
 ## 7. Confidentiality
 
 - Do not fork, copy or share the repository, or parts of it, with anyone outside the agreement.
 - Never put passwords, API keys, tokens, keystores or personal data in commits, pull requests, tickets or chat messages. This includes test tokens and test accounts.
+- Signing files, keys or secrets you come across in the repository are not for you: do not open, copy or use them.
+- Someone pasted a token or password into a chat or AI prompt? Treat it as leaked and ask your contact for a new one.
 - Do not paste repository code into AI tools that may train on it or share it. Use an AI assistant only under an account that keeps your code private.
 - When your work is finished, delete the repository and every local copy from your computer. 4Growth then removes your access.
 
@@ -107,4 +114,5 @@ See `tests/testprompts.md`.
 
 | Date | Version | Change |
 |---|---|---|
+| 11-12-2026 | 0.2 | After a test round with an agent: how to find an existing branch, what to do on another ticket's branch, this skill wins over internal references, `perf` and `chore`, AI co-author line and merge commits, leaving Unity-changed files unstaged, where the other skills are, style rules in Dutch, signing files and leaked tokens. |
 | 11-12-2026 | 0.1 | First draft (MIC-4869), from the agreements mailed to external developers on 01-12 and 11-12-2026 and the relevant parts of 4Growth's internal workflow. |
