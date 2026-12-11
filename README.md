@@ -28,9 +28,35 @@ If you do not use an AI assistant, read the skills yourself before you start. St
 
 ## Installing
 
-Install the skills in your **user** folder, not inside the project repository. Otherwise they show up in `git status` and could be committed by accident.
+Never copy the skills into the project repository: they would show up in `git status` and could be committed by accident. Choose one of the ways below.
 
-### With the GitHub CLI (recommended)
+### Linked into the project, updated on every pull (recommended, Windows)
+
+Use this when you work in one of our repositories every day. The skills stay in their own clone next to the project, and a script links them into the project's `.claude/skills/` and `.agents/skills/` folders. Claude Code, Codex, Gemini CLI and GitHub Copilot find them there when they work in the project.
+
+Everything the script adds is local to your machine:
+
+- the links are listed in the project's `.git/info/exclude`, so `git status` does not show them and they are never committed;
+- local `post-merge` and `post-rewrite` hooks pull this repository each time you pull the project, with or without `--rebase`, and link new skills or remove deleted ones. Existing hooks, such as those of Git LFS, are kept.
+
+Once per machine, in PowerShell, with `$project` set to the folder of your project:
+
+```powershell
+$project = "D:\work\game-toolkit"
+$skills = Join-Path (Split-Path $project) "4growth-skills"
+git clone https://github.com/4GrowthBV/skills.git $skills
+powershell -ExecutionPolicy Bypass -File "$skills\tools\link-skills.ps1" -Project $project
+```
+
+Then just `git pull` the project as usual, from the command line or from Visual Studio, Rider or another Git client.
+
+- **Remove:** run the same script with `-Uninstall`. It removes the links, the exclude lines and its hook lines; the clone stays.
+- **Do not run `git clean -x`** in the project: it removes the links. Run the script again to restore them.
+- **Another project:** run the script again with that project's folder.
+
+### With the GitHub CLI
+
+Use this when you do not want anything inside the project folder. Updating is up to you (see below).
 
 Requires GitHub CLI 2.90 or newer. `gh skill` is still a preview feature and may change.
 
@@ -60,7 +86,11 @@ Ask your assistant "Which skills do you have?". In Gemini CLI: `/skills list`. R
 
 ## Keeping them up to date
 
-We change skills when our agreements change. An outdated skill can make your assistant do the wrong thing, so update regularly:
+We change skills when our agreements change. An outdated skill can make your assistant do the wrong thing.
+
+Linked into the project? Then you are up to date after every `git pull` of the project; nothing else to do.
+
+Installed another way? Update regularly:
 
 ```
 gh skill update --all
